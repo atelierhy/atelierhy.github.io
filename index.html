@@ -87,7 +87,7 @@
 <div class="notification" id="saveStatus" role="status"></div>
 <div class="editor-tabs" aria-label="Editor sections"><button class="editor-tab" id="tabSite" aria-pressed="false">Site</button><button class="editor-tab" id="tabInfo" aria-pressed="false">Info</button><button class="editor-tab" id="tabTypography" aria-pressed="false">Typography</button><button class="editor-tab" id="tabProjects" aria-pressed="true">Projects</button><button class="editor-tab" id="tabMobile" aria-pressed="false">Mobile</button></div>
 <section id="sectionSite" hidden=""><h3>Site</h3><label class="field">Atelier / Brand<input id="siteName"></label><label class="field">Designer name<input id="siteAuthor"></label></section>
-<section id="sectionInfo" hidden><h3>Info</h3><label class="field">Title / 제목<input id="infoTitle" placeholder="비워 두면 브랜드명 표시"></label><div id="infoBlocks"></div><label class="field">Email (optional)<input type="email" id="siteEmail"></label></section>
+<section id="sectionInfo" hidden><h3>Info</h3><label class="field">Title / 제목<input id="infoTitle" placeholder="비워 두면 제목 숨김"></label><div id="infoBlocks"></div><label class="field">Email (optional)<input type="email" id="siteEmail"></label></section>
 <section id="sectionTypography" hidden=""><h3>Typography</h3>
 <label class="field">Default font / 기본 서체<select id="fontFamily"><option value="helvetica">Helvetica Neue / Helvetica</option><option value="arial">Arial</option><option value="system">System sans-serif</option><option value="verdana">Verdana</option><option value="trebuchet">Trebuchet MS</option><option value="georgia">Georgia</option><option value="times">Times New Roman</option><option value="mono">Monospace</option><option value="font-mxpv6t2cbe1t7m">Helvetica Extended Black (uploaded)</option><option value="font-mxpvdqaa7d88nk">BUTTERSHINE SERIF (uploaded)</option><option value="font-mxpvh9mcpq2avd">Pretendard-ExtraBold (uploaded)</option><option value="font-mxqjlgctksqqqi">AppleSDGothicNeo-ExtraBold (uploaded)</option><option value="font-mxqkh63o4fps7i">GOTHIC (uploaded)</option><option value="font-mxr8mefknaeg92">AppleSDGothicNeoM (uploaded)</option><option value="font-mxr8monlncqylv">AppleSDGothicNeoB (uploaded)</option></select></label>
 <h3 style="margin-top:20px">Font library / 폰트 목록</h3>
@@ -443,7 +443,7 @@ function renderTextBlockEditor(container,owner,key){
 function renderGallery(){
   releaseChunkedMedia();const main=$('gallery');main.replaceChildren();const p=current();
   if(!p){
-    const a=node('article','about');const toolbar=node('div','mobile-about-toolbar');toolbar.append(indexTrigger());a.append(toolbar,node('h2','',data.infoTitle?.trim()||data.name||'PORTFOLIO'));if(data.author)a.append(node('p','',data.author));
+    const a=node('article','about');const toolbar=node('div','mobile-about-toolbar');toolbar.append(indexTrigger());a.append(toolbar);const heading=data.infoTitle?.trim();if(heading)a.append(node('h2','',heading));if(data.author)a.append(node('p','',data.author));
     if(hasTextBlocks(data,'about')){const copy=node('div','description');fillTextBlocks(copy,data,'about');a.append(copy)}
     if(data.email){const mail=node('a','',data.email);mail.href='mailto:'+data.email;a.append(mail)}
     main.append(a);setDocumentTitle();return;
