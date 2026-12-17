@@ -197,7 +197,7 @@ function renderFontLibrary(){
    data.fontLibrary=data.fontLibrary.filter(x=>x.id!==font.id);
    if(data.typography.family===font.id)data.typography.family='helvetica';
    for(const [label,key] of typeGroups)if(data.typography[key+'Family']===font.id)data.typography[key+'Family']='inherit';
-   dirty=true;applyTypography();syncTypography();$('fontStatus').textContent='Font removed.';
+   dirty=true;queueDraftSave();applyTypography();syncTypography();$('fontStatus').textContent='Font removed.';
   };row.append(meta,del);list.append(row)
  }
 }
@@ -205,22 +205,22 @@ function buildTypographyFields(){
  const fields=$('typographyFields');fields.replaceChildren();
  for(const [label,key] of typeGroups){
   const box=node('div','type-card');box.append(node('div','type-label',label));
-  const familyField=node('label','field wide-field','Font / 서체'),family=node('select');family.id='type-'+key+'Family';fontOptions(family,true);family.value=fontStack(data.typography[key+'Family'])?data.typography[key+'Family']:'inherit';family.onchange=()=>{data.typography[key+'Family']=family.value;dirty=true;applyTypography()};familyField.append(family);box.append(familyField);
+  const familyField=node('label','field wide-field','Font / 서체'),family=node('select');family.id='type-'+key+'Family';fontOptions(family,true);family.value=fontStack(data.typography[key+'Family'])?data.typography[key+'Family']:'inherit';family.onchange=()=>{data.typography[key+'Family']=family.value;dirty=true;queueDraftSave();applyTypography()};familyField.append(family);box.append(familyField);
   function numberField(label,prop,min,max,step){
-   const field=node('label','field',label),input=node('input');input.type='number';input.min=String(min);input.max=String(max);input.step=String(step);input.id='type-'+key+prop;input.value=data.typography[key+prop];input.oninput=()=>{const n=Number(input.value);if(input.value!==''&&Number.isFinite(n)&&n>=min&&n<=max){data.typography[key+prop]=n;dirty=true;applyTypography()}};field.append(input);return field;
+   const field=node('label','field',label),input=node('input');input.type='number';input.min=String(min);input.max=String(max);input.step=String(step);input.id='type-'+key+prop;input.value=data.typography[key+prop];input.oninput=()=>{const n=Number(input.value);if(input.value!==''&&Number.isFinite(n)&&n>=min&&n<=max){data.typography[key+prop]=n;dirty=true;queueDraftSave();applyTypography()}};field.append(input);return field;
   }
   function colorField(label,prop){
    const field=node('div','field wide-field');const row=node('div','color-row'),picker=node('input'),hex=node('input');
    picker.type='color';picker.id='type-'+prop;picker.setAttribute('aria-label',label);hex.type='text';hex.id='type-'+prop+'Hex';hex.setAttribute('aria-label',label+' HEX');hex.placeholder='#242424';hex.maxLength=7;hex.spellcheck=false;
    const initial=normalizeColor(data.typography[prop])||defaultType[prop];picker.value=initial;hex.value=initial.toUpperCase();
-   function commit(value){data.typography[prop]=value;picker.value=value;hex.value=value.toUpperCase();hex.setAttribute('aria-invalid','false');dirty=true;applyTypography()}
+   function commit(value){data.typography[prop]=value;picker.value=value;hex.value=value.toUpperCase();hex.setAttribute('aria-invalid','false');dirty=true;queueDraftSave();applyTypography()}
    picker.oninput=()=>commit(picker.value);
-   hex.oninput=()=>{const value=normalizeColor(hex.value);const raw=hex.value.trim().replace(/^#/,'');if(value&&raw.length===6){data.typography[prop]=value;picker.value=value;hex.setAttribute('aria-invalid','false');dirty=true;applyTypography()}else{hex.setAttribute('aria-invalid','true')}};
+   hex.oninput=()=>{const value=normalizeColor(hex.value);const raw=hex.value.trim().replace(/^#/,'');if(value&&raw.length===6){data.typography[prop]=value;picker.value=value;hex.setAttribute('aria-invalid','false');dirty=true;queueDraftSave();applyTypography()}else{hex.setAttribute('aria-invalid','true')}};
    hex.onblur=()=>{const value=normalizeColor(hex.value);if(value)commit(value);else{hex.value=(normalizeColor(data.typography[prop])||defaultType[prop]).toUpperCase();hex.setAttribute('aria-invalid','false')}};
    const heading=node('label','',label);heading.htmlFor=picker.id;row.append(picker,hex);field.append(heading,row);return field;
   }
   const weightField=node('label','field','Weight / 굵기'),weight=node('select');weight.id='type-'+key+'Weight';
-  for(const [n,name] of weightChoices){const o=node('option','',name);o.value=n;weight.append(o)}weight.value=data.typography[key+'Weight'];weight.onchange=()=>{data.typography[key+'Weight']=Number(weight.value);dirty=true;applyTypography()};weightField.append(weight);
+  for(const [n,name] of weightChoices){const o=node('option','',name);o.value=n;weight.append(o)}weight.value=data.typography[key+'Weight'];weight.onchange=()=>{data.typography[key+'Weight']=Number(weight.value);dirty=true;queueDraftSave();applyTypography()};weightField.append(weight);
   box.append(numberField('Size / 크기 (px)','Size',8,150,1),weightField,numberField('Letter spacing / 자간 (px)','Spacing',-12,30,.1),numberField('Line height / 행간 (×)','Line',.75,4,.05),colorField('Font color / 글자 색상',key+'Color'));
   if(key==='project')box.append(colorField('Selected project color / 선택한 프로젝트 색상','projectActiveColor'));
   fields.append(box)
@@ -341,7 +341,7 @@ function buildMobileCaptionEditor(item){
 }
 
 function updateTextPreview(owner,key){
-  dirty=true;const p=current();if(!p)return;const main=$('gallery');
+  dirty=true;queueDraftSave();const p=current();if(!p)return;const main=$('gallery');
   if(key==='description'&&owner===p){
     let desc=main.querySelector('.description');
     if(!hasTextBlocks(owner,key)){desc?.remove();return}
@@ -439,7 +439,7 @@ function renderTextBlockEditor(container,owner,key){
 }
 
 function renderGallery(){
-  const main=$('gallery');main.replaceChildren();const p=current();
+  releaseChunkedMedia();const main=$('gallery');main.replaceChildren();const p=current();
   if(!p){
     const a=node('article','about');const toolbar=node('div','mobile-about-toolbar');toolbar.append(indexTrigger());a.append(toolbar,node('h2','',data.name||'PORTFOLIO'));if(data.author)a.append(node('p','',data.author));
     if(data.about)a.append(node('p','',data.about));
@@ -449,13 +449,25 @@ function renderGallery(){
   const header=node('header','project-header');header.append(node('h1','project-title',p.title||'Untitled project'));if((p.code||'').trim())header.append(node('span','project-code',p.code.trim()));header.append(indexTrigger());main.append(header);
   if(hasTextBlocks(p,'description')){const desc=node('div','description');fillTextBlocks(desc,p,'description');main.append(desc)}
   const mediaStack=node('div','media-stack');if(!p.images.length){const empty=node('div','media-empty');empty.append(node('p','','Image placeholder'));mediaStack.append(empty)}else for(const [i,img] of p.images.entries()){
-    const f=node('figure','media');f.style.width=Math.max(25,Math.min(100,Number(img.width)||100))+'%';f.style.alignSelf=({left:'flex-start',center:'center',right:'flex-end'})[img.align]||'flex-start';if(isVideo(img)){const video=node('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.loop=!!img.loop;video.muted=!!img.muted;video.setAttribute('aria-label',img.alt||p.title+' — video '+(i+1));video.src=img.src;video.append(document.createTextNode('Your browser does not support this video.'));f.append(video)}else{const picture=node('picture');if(img.mobileSrc){const source=node('source');source.media='(max-width:760px)';source.srcset=img.mobileSrc;picture.append(source)}const image=node('img');image.alt=img.alt||p.title+' — image '+(i+1);if(i>0)image.loading='lazy';image.decoding='async';image.src=img.src;picture.append(image);f.append(picture)}renderMediaCaption(f,img);mediaStack.append(f)
+    const f=node('figure','media');f.style.width=Math.max(25,Math.min(100,Number(img.width)||100))+'%';f.style.alignSelf=({left:'flex-start',center:'center',right:'flex-end'})[img.align]||'flex-start';if(isVideo(img)){const video=node('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.loop=!!img.loop;video.muted=!!img.muted;video.setAttribute('aria-label',img.alt||p.title+' — video '+(i+1));video.append(document.createTextNode('Your browser does not support this video.'));if(isChunkedVideo(img.src)){f.append(video);mountChunkedVideo(f,video,img.src)}else{video.src=img.src;f.append(video)}}else{const picture=node('picture');if(img.mobileSrc){const source=node('source');source.media='(max-width:760px)';source.srcset=img.mobileSrc;picture.append(source)}const image=node('img');image.alt=img.alt||p.title+' — image '+(i+1);if(i>0)image.loading='lazy';image.decoding='async';image.src=img.src;picture.append(image);f.append(picture)}renderMediaCaption(f,img);mediaStack.append(f)
   }
   main.append(mediaStack);
    const pager=node('nav','project-pagination');pager.setAttribute('aria-label','Project pagination');const idx=data.projects.indexOf(p);
    for(const [label,d] of [['<Prev',-1],['Next>',1]]){const b=node('button','',label);b.type='button';const target=data.projects[idx+d];b.disabled=!target;if(target)b.onclick=()=>show(target.id,true);pager.append(b)}main.append(pager);
   setDocumentTitle();
 }
+
+function isChunkedVideo(src){return typeof src==='string'&&/^assets\/portfolio\/[a-f0-9-]{36}\.(mp4|webm|mov|m4v)\.parts\.json$/i.test(src)}
+function releaseChunkedMedia(){for(const item of chunkedMedia){item.controller.abort();if(item.url)URL.revokeObjectURL(item.url)}chunkedMedia.clear()}
+function mountChunkedVideo(figure,video,src){
+ const load=node('button','small-btn','Load video / 영상 재생');load.type='button';load.style.cssText='display:block;width:100%;padding:18px;min-height:48px;text-align:center';video.hidden=true;figure.append(load);
+ load.onclick=async()=>{load.disabled=true;load.textContent='영상 불러오는 중…';const item={controller:new AbortController(),url:null};chunkedMedia.add(item);
+ try{const manifestResponse=await fetch(src,{signal:item.controller.signal,credentials:'omit'});if(!manifestResponse.ok)throw Error('영상 파일 준비 중');const m=await manifestResponse.json();if(!Number.isInteger(m.count)||m.count<1||m.count>Math.ceil(ASSET_LIMIT/VIDEO_CHUNK_BYTES)||!Number.isInteger(m.bytes)||m.bytes<1||m.bytes>ASSET_LIMIT||!/^video\/(mp4|webm|quicktime|x-m4v)$/.test(m.mime))throw Error('영상 정보 오류');const parts=[];let size=0;
+ for(let i=1;i<=m.count;i++){const response=await fetch(src+'.part-'+String(i).padStart(3,'0'),{signal:item.controller.signal,credentials:'omit'});if(!response.ok)throw Error('영상 조각 '+i+' 로드 실패');const arr=await response.arrayBuffer();size+=arr.byteLength;if(size>m.bytes)throw Error('영상 크기 오류');parts.push(arr);load.textContent='영상 불러오는 중 '+i+' / '+m.count}
+ if(size!==m.bytes)throw Error('영상 파일 크기 불일치');if(!video.isConnected||item.controller.signal.aborted)return;item.url=URL.createObjectURL(new Blob(parts,{type:m.mime}));video.src=item.url;video.hidden=false;load.remove();video.play().catch(()=>{});
+ }catch(e){if(!item.controller.signal.aborted){load.disabled=false;load.textContent='다시 불러오기 / Retry video';load.title=e.message}chunkedMedia.delete(item)} };
+}
+
 function show(id,scroll=false){
   const onMobile=mobileScreen.matches;
   if(onMobile){if(!mobileDetail)mobileIndexScroll=window.scrollY;mobileDetail=true;mobileVisited=true;updateMobileView()}
@@ -463,7 +475,7 @@ function show(id,scroll=false){
   if(scroll)window.scrollTo({top:0,behavior:'auto'});
   if(!editing){try{const hash='#'+encodeURIComponent(id);if(onMobile){if(readHash()!==id)history.pushState(null,'',hash)}else history.replaceState(null,'',hash)}catch(e){}}
 }
-function change(){dirty=true;renderNav();renderGallery()}
+function change(){dirty=true;queueDraftSave();renderNav();renderGallery()}
 function reorder(from,to){if(from<0||to<0||from>=data.projects.length||to>=data.projects.length||from===to)return;const [p]=data.projects.splice(from,1);data.projects.splice(to,0,p);change();syncEditor()}
  function renderOrder(){const list=$('projectOrder');list.replaceChildren();data.projects.forEach((p,i)=>{if(p.sectionBreak){const title=String(p.sectionTitle||'').trim();list.append(node('span','section-order-marker',title||'Section break / 단락 구분'))}const row=node('div','order-row');row.draggable=true;row.setAttribute('aria-current',String(p.id===selected));row.append(node('span','',(i+1)+'. '+optionName(p)));row.ondragstart=e=>{e.dataTransfer.setData('text/plain',p.id);e.dataTransfer.effectAllowed='move'};row.ondragover=e=>{e.preventDefault();row.classList.add('drag-over')};row.ondragleave=()=>row.classList.remove('drag-over');row.ondrop=e=>{e.preventDefault();row.classList.remove('drag-over');reorder(data.projects.findIndex(x=>x.id===e.dataTransfer.getData('text/plain')),i)};for(const [label,d] of [['↑',-1],['↓',1]]){const b=node('button','small-btn',label);b.type='button';b.disabled=!data.projects[i+d];b.onclick=()=>reorder(i,i+d);row.append(b)}list.append(row)})}
  function syncEditor(){renderOrder();
@@ -524,7 +536,7 @@ $('siteName').oninput=e=>{data.name=e.target.value;change()};$('siteAuthor').oni
 $('projectSelect').onchange=e=>{selected=e.target.value;renderNav();renderGallery();syncEditor()};
 function updateProjectLabel(field,value){const p=current();if(!p)return;p[field]=value;change();const option=$('projectSelect').selectedOptions[0];if(option)option.textContent=optionName(p);renderOrder()}
 $('pNavLabel').oninput=e=>updateProjectLabel('navLabel',e.target.value);
-function refreshSection(){dirty=true;renderNav();renderOrder()}
+function refreshSection(){dirty=true;queueDraftSave();renderNav();renderOrder()}
 $('pSectionBreak').onchange=e=>{const p=current();if(!p)return;p.sectionBreak=e.target.checked;$('pSectionDetails').hidden=!p.sectionBreak;refreshSection()};
 $('pSectionTitle').oninput=e=>{const p=current();if(!p)return;p.sectionTitle=e.target.value;refreshSection()};
 $('pSectionGap').oninput=e=>{const p=current();if(!p||e.target.value==='')return;const v=Number(e.target.value);if(Number.isFinite(v)&&v>=0&&v<=200){p.sectionGap=v;refreshSection()}};
@@ -536,11 +548,11 @@ $('addProject').onclick=()=>{const p={id:'project-'+Date.now().toString(36)+Math
 $('removeProject').onclick=()=>{if(!current()||!confirm('Delete this project from the draft?'))return;const idx=data.projects.indexOf(current());data.projects.splice(idx,1);selected=data.projects[Math.min(idx,data.projects.length-1)]?.id||'info';change();syncEditor()};
 for(const [id,d] of [['moveUp',-1],['moveDown',1]])$(id).onclick=()=>{const i=data.projects.indexOf(current());if(i+d<0||i+d>=data.projects.length)return;[data.projects[i],data.projects[i+d]]=[data.projects[i+d],data.projects[i]];change();syncEditor()};
 function dataURL(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
-$('fontFamily').onchange=e=>{data.typography.family=e.target.value;dirty=true;applyTypography()};
-for(const [key,def,lo,hi] of mobileSpecs){const input=$('mob-'+key);input.oninput=()=>{const val=Number(input.value);if(input.value!==''&&Number.isFinite(val)&&val>=lo&&val<=hi){data.mobile[key]=val;dirty=true;applyMobileSettings()}};input.onchange=()=>{input.value=getMobileValue(key,def,lo,hi)}}
-$('mob-media-first').onchange=e=>{data.mobile.mediaFirst=e.target.checked;dirty=true;applyMobileSettings()};
-$('mob-full-media').onchange=e=>{data.mobile.fullMedia=e.target.checked;dirty=true;applyMobileSettings()};
-$('resetMobile').onclick=()=>{data.mobile={...defaultMobile};dirty=true;applyMobileSettings();syncMobileSettings()};
+$('fontFamily').onchange=e=>{data.typography.family=e.target.value;dirty=true;queueDraftSave();applyTypography()};
+for(const [key,def,lo,hi] of mobileSpecs){const input=$('mob-'+key);input.oninput=()=>{const val=Number(input.value);if(input.value!==''&&Number.isFinite(val)&&val>=lo&&val<=hi){data.mobile[key]=val;dirty=true;queueDraftSave();applyMobileSettings()}};input.onchange=()=>{input.value=getMobileValue(key,def,lo,hi)}}
+$('mob-media-first').onchange=e=>{data.mobile.mediaFirst=e.target.checked;dirty=true;queueDraftSave();applyMobileSettings()};
+$('mob-full-media').onchange=e=>{data.mobile.fullMedia=e.target.checked;dirty=true;queueDraftSave();applyMobileSettings()};
+$('resetMobile').onclick=()=>{data.mobile={...defaultMobile};dirty=true;queueDraftSave();applyMobileSettings();syncMobileSettings()};
 
 async function loadFont(){
  const file=$('customFontFile').files[0];
@@ -557,12 +569,12 @@ async function loadFont(){
   if(!font){font={id:generateFontId(),name,faces:[]};data.fontLibrary.push(font)}
   const existing=font.faces.findIndex(f=>f.weight===weight),face={name:file.name,src,weight};
   if(existing>=0)font.faces.splice(existing,1,face);else font.faces.push(face);
-  dirty=true;applyTypography();syncTypography();$('fontStatus').textContent=name+' added. Select it under the relevant text style.';$('customFontFile').value='';
+  dirty=true;queueDraftSave();applyTypography();syncTypography();$('fontStatus').textContent=name+' added. Select it under the relevant text style.';$('customFontFile').value='';
  }catch{$('fontStatus').textContent='Could not read font file.'}
  finally{fontUploadBusy=false;$('addFont').disabled=false;$('exportSite').disabled=mediaUploadBusy||exportBusy}
 }
 $('addFont').onclick=loadFont;
-$('resetType').onclick=()=>{data.typography={...defaultType};dirty=true;applyTypography();syncTypography();$('fontStatus').textContent='Typography reset. Uploaded fonts are preserved.'};
+$('resetType').onclick=()=>{data.typography={...defaultType};dirty=true;queueDraftSave();applyTypography();syncTypography();$('fontStatus').textContent='Typography reset. Uploaded fonts are preserved.'};
 
 async function upload(files){
   const p=current();if(!p||mediaUploadBusy||exportBusy)return;const media=[...files].filter(f=>fileMediaType(f));if(!media.length){$('editorStatus').textContent='Choose an image or video file.';return}
@@ -595,18 +607,34 @@ $('files').onchange=e=>{upload(e.target.files);e.target.value=''};const drop=$('
 
 // Atelier HY owner-only publishing. The token is never persisted or included in HTML.
 const GH_OWNER='atelierhy', GH_OWNER_ID=285212336, GH_REPO='/repos/atelierhy/atelierhy.github.io', GH_BRANCH='main';
-const ASSET_LIMIT=90*1024*1024, BATCH_LIMIT=90*1024*1024;
+const ASSET_LIMIT=90*1024*1024, BATCH_LIMIT=90*1024*1024, VIDEO_CHUNK_BYTES=12*1024*1024;
 let adminSession=null;
-const publishedAssets=new Map();
+const publishedAssets=new Map(),pendingAssets=new Map(),uploadedBlobs=new Map();
+let draftTimer, draftDbPromise;
+const chunkedMedia=new Set();
 const DATA_RE=/(<script\b[^>]*\bid=["']portfolio-data["'][^>]*>)([\s\S]*?)(<\/script>)/i;
 function decode64(s){const b=atob(s.replace(/\s/g,''));return new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))}
 function encode64(s){const b=new TextEncoder().encode(s);let out='';for(let i=0;i<b.length;i+=16384)out+=String.fromCharCode(...b.subarray(i,i+16384));return btoa(out)}
-async function github(token,path,method='GET',body){
- const res=await fetch('https://api.github.com'+path,{method,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
- if(!res.ok){const label=({401:'인증키가 만료되었거나 올바르지 않습니다.',403:'GitHub 권한 또는 요청 한도를 확인하세요.',404:'저장소 또는 파일에 접근할 수 없습니다.',409:'저장소에서 충돌이 감지되었습니다.',422:'GitHub가 변경을 거절했습니다. 다른 편집이 게시되었는지 확인하세요.'})[res.status]||'GitHub 요청 실패';throw new Error(label+' (HTTP '+res.status+')')}
+async function github(token,path,method='GET',body,stage='GitHub 연결'){
+ let res;try{res=await fetch('https://api.github.com'+path,{method,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'})}catch(e){throw Error(stage+' : 네트워크 연결 실패. 다시 시도해 주세요.')}
+ if(!res.ok){const label=({401:'인증키가 만료되었거나 올바르지 않습니다.',403:'GitHub 권한 또는 요청 한도를 확인하세요.',404:'저장소 또는 파일에 접근할 수 없습니다.',409:'저장소에서 충돌이 감지되었습니다.',413:'GitHub 요청 용량 한도 초과',422:'GitHub가 요청을 거절했습니다.'})[res.status]||'GitHub 요청 실패';let detail='';try{const result=await res.json();const errors=Array.isArray(result.errors)?result.errors.map(x=>typeof x==='string'?x:[x.resource,x.field,x.code,x.message].filter(Boolean).join(' ')).join('; '):'';detail=[result.message,errors].filter(Boolean).join(' · ').split(token).join('[인증키 숨김]').replace(/[A-Za-z0-9+/=_-]{60,}/g,'[생략]').slice(0,450)}catch{}const err=new Error(stage+' : '+label+' (HTTP '+res.status+')'+(detail?' — '+detail:''));err.httpStatus=res.status;throw err}
  return res.json();
 }
 async function readIndex(token){const obj=await github(token,GH_REPO+'/contents/index.html?ref='+GH_BRANCH);if(obj.encoding!=='base64'||!obj.content||!obj.sha)throw Error('현재 HTML을 읽을 수 없습니다.');const html=decode64(obj.content),parsed=html.match(DATA_RE);if(!parsed)throw Error('포트폴리오 데이터를 찾지 못했습니다.');return {html,sha:obj.sha,payload:JSON.parse(parsed[2])}}
+
+// Store draft data only in this browser. Never persist the GitHub token.
+function draftDB(){if(!draftDbPromise)draftDbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open('atelierhy-owner-draft',1);req.onupgradeneeded=()=>req.result.createObjectStore('drafts');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('초안 저장소 사용 중'))});return draftDbPromise}
+async function draftOperation(mode,work){const db=await draftDB();return new Promise((resolve,reject)=>{const tx=db.transaction('drafts',mode),req=work(tx.objectStore('drafts'));tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('초안 저장 실패'))})}
+function draftStatus(message){const el=$('draftStatus');if(el)el.textContent=message}
+function queueDraftSave(){if(!adminSession||exportBusy)return;clearTimeout(draftTimer);draftTimer=setTimeout(()=>saveLocalDraft(),1200)}
+function draftRecord(){return {version:1,base:adminSession.base,updated:Date.now(),data}}
+async function saveLocalDraft(){if(!adminSession||!dirty)return;try{await draftOperation('readwrite',store=>store.put(draftRecord(),'current'));draftStatus('이 브라우저에 초안 자동 저장됨')}catch{draftStatus('초안 자동 저장 실패 · 초안 다운로드를 사용하세요.')}}
+async function clearLocalDraft(){clearTimeout(draftTimer);try{await draftOperation('readwrite',store=>store.delete('current'));draftStatus('게시됨 · 저장된 초안 없음')}catch{draftStatus('게시됨 · 로컬 초안 정리 실패')}}
+function downloadDraft(record){const blob=new Blob([JSON.stringify(record)],{type:'application/json'}),url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download='atelierhy-draft.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+function restoreDraft(record){if(!record||record.version!==1||typeof record.base!=='string'||!record.data||!Array.isArray(record.data.projects)||!record.data.typography||!record.data.mobile||!Array.isArray(record.data.fontLibrary))throw Error('이 포트폴리오의 초안 파일이 아닙니다.');if(record.base!==adminSession.base)throw Error('다른 버전의 초안입니다. 최신 게시 내용을 보호하기 위해 복구하지 않았습니다.');if(dirty&&!confirm('현재 작업 중인 내용 대신 저장된 초안을 복구할까요?'))return false;for(const key of Object.keys(data))delete data[key];Object.assign(data,record.data);if(!data.projects.some(p=>p.id===selected))selected=data.projects[0]?.id||'info';dirty=true;queueDraftSave();applyTypography();applyMobileSettings();renderNav();renderGallery();syncEditor();syncTypography();syncMobileSettings();$('saveStatus').textContent='초안 복구 완료 · 게시를 눌러 공개하세요.';return true}
+function addDraftControls(){const actions=$('exportSite').closest('.actions'),save=node('button','small-btn','Download draft / 초안 다운로드'),load=node('button','small-btn','Restore draft / 초안 복구'),file=node('input');save.type=load.type='button';file.type='file';file.accept='.json,application/json';file.hidden=true;save.onclick=()=>{try{downloadDraft(draftRecord());draftStatus('초안 파일 다운로드 완료')}catch(e){draftStatus('다운로드 실패: '+e.message)}};load.onclick=()=>file.click();file.onchange=async()=>{try{const f=file.files[0];if(f)restoreDraft(JSON.parse(await f.text()))}catch(e){draftStatus(e.message)}finally{file.value=''}};actions.append(save,load,file);const status=node('p','notification');status.id='draftStatus';status.setAttribute('role','status');actions.after(status)}
+async function offerLocalDraft(){try{const record=await draftOperation('readonly',store=>store.get('current'));if(!record)return;if(record.base!==adminSession.base){draftStatus('다른 게시 버전의 미완료 초안이 있습니다. 안전을 위해 자동 복구하지 않습니다.');const b=node('button','small-btn','이전 초안 다운로드');b.type='button';b.onclick=()=>downloadDraft(record);$('draftStatus').after(b);return}if(confirm('이 브라우저에 게시하지 않은 초안이 있습니다. 복구할까요?'))restoreDraft(record);else draftStatus('이전 초안이 남아 있습니다. 새 편집 내용을 저장하면 교체됩니다.')}catch{draftStatus('자동 저장을 사용할 수 없는 브라우저입니다. 초안 다운로드를 사용하세요.')}}
+
 function initAdmin(){
  if(location.protocol!=='https:'||location.hostname!=='atelierhy.github.io'||!new URLSearchParams(location.search).has('admin'))return;
  const dialog=node('dialog',''); dialog.setAttribute('aria-labelledby','admin-heading');
@@ -623,29 +651,41 @@ function initAdmin(){
  async function connect(){if(login.disabled)return;let candidate=input.value.trim();input.value='';if(!candidate.startsWith('github_pat_')){status.textContent='GitHub의 fine-grained 인증키를 입력해 주세요.';input.focus();return}
  login.disabled=true;input.disabled=true;status.textContent='GitHub에서 계정과 저장소를 확인 중…';
  try{const user=await github(candidate,'/user');if(user.id!==GH_OWNER_ID||user.login.toLowerCase()!==GH_OWNER)throw Error('이 계정은 관리자 권한이 없습니다.');const repo=await github(candidate,GH_REPO);if(repo.owner.id!==GH_OWNER_ID||repo.permissions?.push===false)throw Error('이 저장소에 대한 쓰기 권한이 없습니다.');const index=await readIndex(candidate);if(JSON.stringify(index.payload)!==adminOriginalData)throw Error('공개 페이지와 GitHub의 최신 내용이 다릅니다. 잠시 후 새로고침하고 다시 연결하세요.');
- adminSession={token:candidate,sha:index.sha,html:index.html};isLocal=true;document.body.classList.add('is-local');$('exportSite').textContent='Publish / 게시';$('exportSite').closest('.actions').append(logoutButton());const helpText=$('exportSite').closest('.actions').nextElementSibling;helpText.textContent='수정은 즉시 미리보기에 표시됩니다. 게시를 눌러 GitHub에 저장하세요. 이미지·영상·폰트는 파일당 90MB 이하, 한 번에 총 90MB 이하로 등록하세요. 대용량 영상은 공개 HTTPS 직접 파일 URL을 사용하세요.';
- dialog.close();dialog.remove();openEditor();$('saveStatus').textContent='@atelierhy 인증 완료 · 변경사항은 게시 전까지 공개되지 않습니다.';
+ adminSession={token:candidate,sha:index.sha,html:index.html,base:JSON.stringify(index.payload)};isLocal=true;document.body.classList.add('is-local');$('exportSite').textContent='Publish / 게시';$('exportSite').closest('.actions').append(logoutButton());const helpText=$('exportSite').closest('.actions').nextElementSibling;helpText.textContent='수정은 즉시 미리보기에 표시됩니다. 게시를 눌러 GitHub에 저장하세요. 이미지·영상·폰트는 파일당 90MB 이하, 한 번에 총 90MB 이하로 등록하세요. 대용량 영상은 공개 HTTPS 직접 파일 URL을 사용하세요. 대용량 영상은 원본 그대로 분할 저장됩니다.';addDraftControls();
+ dialog.close();dialog.remove();openEditor();$('saveStatus').textContent='@atelierhy 인증 완료 · 변경사항은 게시 전까지 공개되지 않습니다.';await offerLocalDraft();
  }catch(e){status.textContent=e.message||'GitHub 연결 실패';input.disabled=false;input.focus()}finally{candidate='';login.disabled=false}}
  login.onclick=connect;input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();connect()}});
 }
-function logoutButton(){const b=node('button','small-btn','Logout / 로그아웃');b.type='button';b.onclick=()=>{if(exportBusy)return;if(dirty&&!confirm('게시하지 않은 변경사항을 버리고 로그아웃할까요?'))return;adminSession=null;dirty=false;location.assign('/')};return b}
+function logoutButton(){const b=node('button','small-btn','Logout / 로그아웃');b.type='button';b.onclick=async()=>{if(exportBusy)return;if(dirty&&!confirm('게시하지 않은 변경사항은 이 브라우저에 초안으로 저장하고 로그아웃할까요?'))return;if(dirty)await saveLocalDraft();clearTimeout(draftTimer);adminSession=null;dirty=false;location.assign('/')};return b}
 function assetExt(mime){return ({'image/png':'png','image/x-png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','image/avif':'avif','image/bmp':'bmp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/x-m4v':'m4v','font/ttf':'ttf','font/otf':'otf','font/woff':'woff','font/woff2':'woff2'})[mime]}
 function preparePublish(){
- const draft=JSON.parse(JSON.stringify(data)),newAssets=new Map(),refs=[],total={bytes:0};
- function asset(obj,key){const v=obj[key];if(typeof v!=='string'||!v.startsWith('data:'))return;const previous=publishedAssets.get(v);if(previous){obj[key]=previous;return}let a=newAssets.get(v);if(!a){const match=v.match(/^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/);if(!match||!assetExt(match[1]))throw Error('지원되지 않는 파일 형식입니다. PNG/JPG/WebP, MP4/WebM 또는 TTF/OTF/WOFF를 사용하세요.');const base64=match[2],bytes=Math.floor(base64.length*3/4)-(base64.endsWith('==')?2:base64.endsWith('=')?1:0);if(bytes>ASSET_LIMIT)throw Error('90MB를 초과한 파일이 있습니다. 대용량 영상은 직접 파일 URL을 사용하세요.');total.bytes+=bytes;if(total.bytes>BATCH_LIMIT)throw Error('한 번에 올리는 파일 용량은 총 90MB 이하로 나누어 주세요.');a={path:'assets/portfolio/'+crypto.randomUUID()+'.'+assetExt(match[1]),base64};newAssets.set(v,a)}obj[key]=a.path;refs.push([v,a.path])}
+ const draft=structuredClone(data),newAssets=new Map(),refs=[],total={bytes:0};
+ function asset(obj,key){const v=obj[key];if(typeof v!=='string'||!v.startsWith('data:'))return;const previous=publishedAssets.get(v);if(previous){obj[key]=previous;return}let a=newAssets.get(v);if(!a){const match=v.match(/^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/);if(!match||!assetExt(match[1]))throw Error('지원되지 않는 파일 형식입니다. PNG/JPG/WebP, MP4/WebM 또는 TTF/OTF/WOFF를 사용하세요.');const mime=match[1],base64=match[2],bytes=Math.floor(base64.length*3/4)-(base64.endsWith('==')?2:base64.endsWith('=')?1:0);if(bytes>ASSET_LIMIT)throw Error('90MB를 초과한 파일이 있습니다. 대용량 영상은 직접 파일 URL을 사용하세요.');total.bytes+=bytes;if(total.bytes>BATCH_LIMIT)throw Error('한 번에 올리는 파일 용량은 총 90MB 이하로 나누어 주세요.');const split=mime.startsWith('video/')&&bytes>VIDEO_CHUNK_BYTES;let path=pendingAssets.get(v);if(!path){path='assets/portfolio/'+crypto.randomUUID()+'.'+assetExt(mime)+(split?'.parts.json':'');pendingAssets.set(v,path)}a={path,base64,mime,bytes,split};newAssets.set(v,a)}obj[key]=a.path;refs.push([v,a.path])}
  for(const p of draft.projects)for(const item of p.images||[]){asset(item,'src');asset(item,'mobileSrc')}
  for(const f of draft.fontLibrary||[])for(const face of f.faces||[])asset(face,'src');
  return {draft,newAssets,refs};
 }
+async function uploadBlob(token,path,base64,stage,cache=true){
+ if(cache&&uploadedBlobs.has(path))return {path,mode:'100644',type:'blob',sha:uploadedBlobs.get(path)};
+ let blob;try{blob=await github(token,GH_REPO+'/git/blobs','POST',{content:base64,encoding:'base64'},stage)}catch(e){if(![429,500,502,503,504].includes(e.httpStatus))throw e;await new Promise(r=>setTimeout(r,1500));blob=await github(token,GH_REPO+'/git/blobs','POST',{content:base64,encoding:'base64'},stage+' 재시도')}
+ if(!blob?.sha)throw Error(stage+' : GitHub가 파일 저장 결과를 반환하지 않았습니다.');if(cache)uploadedBlobs.set(path,blob.sha);return {path,mode:'100644',type:'blob',sha:blob.sha}
+}
+async function uploadPortfolioAsset(token,item,progress){
+ const entries=[];if(!item.split){$('saveStatus').textContent=progress;entries.push(await uploadBlob(token,item.path,item.base64,progress));return entries}
+ // A multiple of 3 bytes makes every base64 slice independently decodable.
+ const chars=VIDEO_CHUNK_BYTES/3*4,count=Math.ceil(item.base64.length/chars);
+ for(let i=0;i<count;i++){const stage=progress+' · 영상 조각 '+(i+1)+' / '+count;$('saveStatus').textContent=stage;const path=item.path+'.part-'+String(i+1).padStart(3,'0');entries.push(await uploadBlob(token,path,item.base64.slice(i*chars,(i+1)*chars),stage))}
+ const manifest=JSON.stringify({mime:item.mime,bytes:item.bytes,count});entries.push(await uploadBlob(token,item.path,encode64(manifest),progress+' · 영상 파일 목록'));return entries;
+}
 async function publishPortfolio(){
  if(!adminSession||!isLocal||exportBusy||mediaUploadBusy||fontUploadBusy)return;if(!dirty){$('saveStatus').textContent='변경사항이 없습니다.';return}if(!confirm('현재 수정사항을 공개 포트폴리오에 게시할까요?'))return;
- const s=adminSession, panel=$('editor').querySelector('.editor-panel');exportBusy=true;setMediaBusy(false);panel.inert=true;$('saveStatus').textContent='변경사항 확인 중…';
- try{const {draft,newAssets,refs}=preparePublish();const token=s.token;const ref=await github(token,GH_REPO+'/git/ref/heads/'+GH_BRANCH),parent=ref.object.sha;const currentIndex=await readIndex(token);if(currentIndex.sha!==s.sha)throw Error('다른 편집 내용이 이미 반영되었습니다. 현재 초안을 내보내려면 먼저 변경사항을 기록하고 페이지를 새로고침하세요.');const currentCommit=await github(token,GH_REPO+'/git/commits/'+parent);const entries=[];let count=0;
- for(const item of newAssets.values()){$('saveStatus').textContent='원본 파일 업로드 '+(++count)+' / '+newAssets.size;const blob=await github(token,GH_REPO+'/git/blobs','POST',{content:item.base64,encoding:'base64'});entries.push({path:item.path,mode:'100644',type:'blob',sha:blob.sha})}
- const json=JSON.stringify(draft).replace(/</g,'\\u003c');const updated=currentIndex.html.replace(DATA_RE,(_,start,old,end)=>start+json+end);const indexBlob=await github(token,GH_REPO+'/git/blobs','POST',{content:encode64(updated),encoding:'base64'});entries.push({path:'index.html',mode:'100644',type:'blob',sha:indexBlob.sha});
- $('saveStatus').textContent='GitHub에 변경사항 저장 중…';const tree=await github(token,GH_REPO+'/git/trees','POST',{base_tree:currentCommit.tree.sha,tree:entries});const commit=await github(token,GH_REPO+'/git/commits','POST',{message:'Update Atelier HY portfolio',tree:tree.sha,parents:[parent]});await github(token,GH_REPO+'/git/refs/heads/'+GH_BRANCH,'PATCH',{sha:commit.sha,force:false});
- s.sha=indexBlob.sha;s.html=updated;for(const [v,path] of refs)publishedAssets.set(v,path);dirty=false;$('saveStatus').textContent='게시 완료 · GitHub Pages가 곧 새 버전을 배포합니다. 공개 사이트에서 반영 여부를 확인하세요.';
- }catch(e){$('saveStatus').textContent='게시 실패: '+(e.message||'연결 오류')+' · 초안은 그대로 유지됩니다.'}finally{panel.inert=false;exportBusy=false;setMediaBusy(false)}
+ const s=adminSession, panel=$('editor').querySelector('.editor-panel');exportBusy=true;setMediaBusy(false);panel.inert=true;$('saveStatus').textContent='변경사항 확인 및 초안 저장 중…';clearTimeout(draftTimer);
+ try{await saveLocalDraft();const {draft,newAssets,refs}=preparePublish();const token=s.token;const ref=await github(token,GH_REPO+'/git/ref/heads/'+GH_BRANCH,'GET',undefined,'최신 브랜치 확인'),parent=ref.object.sha;const currentIndex=await readIndex(token);if(currentIndex.sha!==s.sha&&JSON.stringify(currentIndex.payload)!==s.base)throw Error('다른 편집 내용이 게시되었습니다. 초안을 다운로드하고 최신 페이지에서 확인하세요.');const currentCommit=await github(token,GH_REPO+'/git/commits/'+parent,'GET',undefined,'최신 커밋 확인');const entries=[];let count=0;
+ for(const item of newAssets.values())entries.push(...await uploadPortfolioAsset(token,item,'원본 파일 업로드 '+(++count)+' / '+newAssets.size));
+ const json=JSON.stringify(draft).replace(/</g,'\\u003c');const updated=currentIndex.html.replace(DATA_RE,(_,start,old,end)=>start+json+end);const indexEntry=await uploadBlob(token,'index.html',encode64(updated),'포트폴리오 HTML 저장',false);entries.push(indexEntry);
+ $('saveStatus').textContent='GitHub에 변경사항 저장 중…';const tree=await github(token,GH_REPO+'/git/trees','POST',{base_tree:currentCommit.tree.sha,tree:entries},'파일 트리 생성');const commit=await github(token,GH_REPO+'/git/commits','POST',{message:'Update Atelier HY portfolio',tree:tree.sha,parents:[parent]},'커밋 생성');try{await github(token,GH_REPO+'/git/refs/heads/'+GH_BRANCH,'PATCH',{sha:commit.sha,force:false},'main 브랜치 게시')}catch(e){const check=await readIndex(token).catch(()=>null);if(check?.sha!==indexEntry.sha)throw e}
+ s.sha=indexEntry.sha;s.html=updated;s.base=JSON.stringify(draft);for(const [v,path] of refs)publishedAssets.set(v,path);pendingAssets.clear();uploadedBlobs.clear();dirty=false;await clearLocalDraft();$('saveStatus').textContent='게시 완료 · GitHub Pages가 곧 새 버전을 배포합니다. 공개 사이트에서 반영 여부를 확인하세요.';
+ }catch(e){await saveLocalDraft();$('saveStatus').textContent='게시 실패: '+(e.message||'연결 오류')+' · 초안 유지됨. Publish를 다시 누르면 재시도합니다.'}finally{panel.inert=false;exportBusy=false;setMediaBusy(false)}
 }
 
 const initialHash=readHash();if(validProjectRoute(initialHash)){selected=initialHash;mobileDetail=true;mobileVisited=true}
