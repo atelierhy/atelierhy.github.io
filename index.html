@@ -179,7 +179,7 @@ function applyTypography(){
  root.setProperty('--active',normalizeColor(t.projectActiveColor)||defaultType.projectActiveColor);
  const faces=[];
  for(const font of data.fontLibrary)for(const face of font.faces??[]){
-  if(!face?.src||!/^data:[^;]+;base64,[A-Za-z0-9+/=]+$/.test(face.src))continue;
+  if(!face?.src||!(/^(?:[0-6][.](?:otf|ttf)|data:[^;]+;base64,[A-Za-z0-9+/=]+)$/.test(face.src)))continue;
   const weight=face.weight==='variable'?'100 900':String(Math.max(100,Math.min(900,Number(face.weight)||400)));
   faces.push('@font-face{font-family:'+JSON.stringify(fontAlias(font.id))+';src:url('+JSON.stringify(face.src)+');font-weight:'+weight+';font-style:normal;font-display:swap;}');
  }
