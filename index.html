@@ -70,6 +70,7 @@
 @media(min-width:761px){.mobile-about-toolbar{display:none}}
 @media(prefers-reduced-motion:no-preference){.project,.side-footer button{transition:color .17s ease}.media img{animation:appear .23s ease-out}@keyframes appear{from{opacity:.6}to{opacity:1}}}
 .project-pagination{display:flex;justify-content:space-between;align-items:center;margin:64px 0 12px;gap:20px}.project-pagination button{font-family:var(--project-font);font-size:var(--project-size);font-weight:var(--project-weight);letter-spacing:var(--project-spacing);color:var(--project-color);padding:8px 0}.project-pagination button:hover{opacity:.65}.project-pagination button:disabled{visibility:hidden}.order-list{display:grid;gap:5px;margin:10px 0 16px}.order-row{display:flex;align-items:center;gap:8px;border:1px solid #ddd;padding:8px;cursor:grab}.order-row span{flex:1;overflow-wrap:anywhere}.order-row[aria-current=true]{background:#eee}.order-row button:disabled{opacity:.3}.order-row.drag-over{border-color:#222;background:#ddd}
+.about .rich-text-block a.info-link{font:inherit;color:inherit;letter-spacing:inherit;white-space:inherit;display:inline;margin:0;padding:0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}
 </style>
 <style id="customFontStyle"></style>
 </head><body class=""><div class="layout"><aside class="sidebar" aria-label="Portfolio navigation">
@@ -295,11 +296,27 @@ function applyBlockStyle(el,block){
   const color=normalizeColor(block.color);if(color)el.style.color=color;
   if(['left','center','right','justify'].includes(block.align))el.style.textAlign=block.align;
 }
+function renderInfoLinks(el){
+  const text=el.textContent;
+  const pattern=/\[([^\]\r\n]+)\]\((https?:\/\/[^\s()]+)\)/gi;
+  let start=0;
+  const content=document.createDocumentFragment();
+  for(const match of text.matchAll(pattern)){
+    let url;
+    try{url=new URL(match[2])}catch{continue}
+    if(!['https:','http:'].includes(url.protocol)||url.username||url.password)continue;
+    const a=node('a','info-link',match[1]);
+    a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';
+    content.append(text.slice(start,match.index),a);
+    start=match.index+match[0].length;
+  }
+  if(start)el.replaceChildren(content,text.slice(start));
+}
 function fillTextBlocks(container,owner,key){
   container.replaceChildren();
   for(const block of textBlocks(owner,key)){
     if(!String(block.text||'').length)continue;
-    const el=node('div','rich-text-block',String(block.text||''));applyBlockStyle(el,block);container.append(el)
+    const el=node('div','rich-text-block',String(block.text||''));applyBlockStyle(el,block);if(key==='about')renderInfoLinks(el);container.append(el)
   }
 }
 
@@ -397,6 +414,7 @@ function renderTextBlockEditor(container,owner,key){
   const editor=node('div','rt-editor');
   editor.append(node('div','rt-editor-heading',key==='about'?'About / 소개글':key==='description'?'Description / 프로젝트 본문':key==='mobileCaption'?'Mobile text / 모바일 전용 텍스트':'PC caption / PC 이미지 캡션'));
   editor.append(node('p','rt-hint','Enter로 줄바꿈 · 문단을 추가하면 각 문단에 서로 다른 폰트와 크기를 지정할 수 있습니다.'));
+  if(key==='about')editor.append(node('p','rt-hint','링크 입력 예시  [Instagram](https://www.instagram.com/atelier_hy)'));
   const cards=node('div','rt-cards');editor.append(cards);
   function commit(){owner[key+'Blocks']=blocks;owner[key]=blocks.map(b=>String(b.text||'')).join('\n');updateTextPreview(owner,key)}
   function button(label,handler,disabled=false){const btn=node('button','small-btn',label);btn.type='button';btn.disabled=disabled;btn.onclick=handler;return btn}
