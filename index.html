@@ -74,7 +74,7 @@
 </style>
 <style id="customFontStyle"></style>
 </head><body class=""><div class="layout"><aside class="sidebar" aria-label="Portfolio navigation">
-<button class="identity" id="identity" title="Return to first project"><span class="identity-brand" id="identityBrand">Atelier HY</span><span class="identity-author" id="identityAuthor"></span></button>
+<button class="identity" id="identity" title="Return to Info"><span class="identity-brand" id="identityBrand">Atelier HY</span><span class="identity-author" id="identityAuthor"></span></button>
 <button class="mobile-edit-trigger" id="mobileEditButton" type="button">Edit portfolio</button><nav class="navigation" id="navigation" aria-label="Projects"></nav>
 <div class="side-footer">
 <button id="infoButton" aria-current="false">Info</button>
@@ -246,7 +246,7 @@ function returnMobileIndex(writeHistory=true){
 function indexTrigger(){const btn=node('button','mobile-index-trigger','← Index');btn.type='button';btn.setAttribute('aria-label','Return to project index');btn.onclick=()=>returnMobileIndex(true);return btn}
 function routeMobileFromHash(){
   if(!mobileScreen.matches||editing)return;
-  const id=readHash();
+  const id=readHash()||'info';
   if(validProjectRoute(id)){
     if(!mobileDetail)mobileIndexScroll=window.scrollY;
     selected=id;mobileDetail=true;mobileVisited=true;updateMobileView();renderNav();renderGallery();window.scrollTo({top:0,behavior:'auto'});
@@ -575,7 +575,7 @@ function switchEditorTab(name){editorTab=name;for(const key of ['Site','Info','T
 for(const key of ['Site','Info','Typography','Projects','Mobile'])$('tab'+key).onclick=()=>switchEditorTab(key);
 function openEditor(){if(!isLocal)return;switchEditorTab(selected==='info'?'Info':editorTab==='Info'?'Projects':editorTab);editing=true;$('editor').hidden=false;syncEditor();$('closeEditor').focus()}
 function closeEditor(){if(exportBusy&&adminSession)return;editing=false;$('editor').hidden=true;if(mobileScreen.matches){if(mobileDetail){$('gallery').focus({preventScroll:true})}else{$('mobileEditButton').focus({preventScroll:true})}}else{$('editButton').focus()}}
-$('identity').onclick=()=>{if(mobileScreen.matches){returnMobileIndex(true);window.scrollTo({top:0,behavior:'auto'})}else show(data.projects[0]?.id||'info',true)};
+$('identity').onclick=()=>show('info',true);
 $('infoButton').onclick=()=>show('info',true);
 $('editButton').onclick=openEditor;$('mobileEditButton').onclick=openEditor;$('closeEditor').onclick=closeEditor;
 $('editor').onclick=e=>{if(e.target===$('editor'))closeEditor()};
@@ -737,7 +737,7 @@ async function publishPortfolio(){
  }catch(e){await saveLocalDraft();$('saveStatus').textContent='게시 실패: '+(e.message||'연결 오류')+' · 초안 유지됨. Publish를 다시 누르면 재시도합니다.'}finally{panel.inert=false;exportBusy=false;setMediaBusy(false)}
 }
 
-const initialHash=readHash();if(validProjectRoute(initialHash)){selected=initialHash;mobileDetail=true;mobileVisited=true}
+const initialHash=readHash()||'info';if(validProjectRoute(initialHash)){selected=initialHash;mobileDetail=true;mobileVisited=true}
 applyTypography();applyMobileSettings();updateMobileView();renderNav();renderGallery();
 if(mobileScreen.matches&&!mobileDetail)setIndexTitle();
 initAdmin();
