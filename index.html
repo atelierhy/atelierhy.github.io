@@ -685,7 +685,7 @@ function addDraftControls(){const actions=$('exportSite').closest('.actions'),sa
 async function offerLocalDraft(){try{const record=await draftOperation('readonly',store=>store.get('current'));if(!record)return;if(record.base!==adminSession.base){draftStatus('다른 게시 버전의 미완료 초안이 있습니다. 안전을 위해 자동 복구하지 않습니다.');const b=node('button','small-btn','이전 초안 다운로드');b.type='button';b.onclick=()=>downloadDraft(record);$('draftStatus').after(b);return}if(confirm('이 브라우저에 게시하지 않은 초안이 있습니다. 복구할까요?'))restoreDraft(record);else draftStatus('이전 초안이 남아 있습니다. 새 편집 내용을 저장하면 교체됩니다.')}catch{draftStatus('자동 저장을 사용할 수 없는 브라우저입니다. 초안 다운로드를 사용하세요.')}}
 
 function initAdmin(){
- if(location.protocol!=='https:'||location.hostname!=='atelierhy.github.io'||!new URLSearchParams(location.search).has('admin'))return;
+ if(location.protocol!=='https:'||!['atelierhy.github.io','atelierhy.com'].includes(location.hostname)||!new URLSearchParams(location.search).has('admin'))return;
  const dialog=node('dialog',''); dialog.setAttribute('aria-labelledby','admin-heading');
  dialog.style.cssText='border:1px solid #ddd;padding:32px;width:min(430px,calc(100% - 32px));box-shadow:0 12px 70px #0003;color:#242424;background:white;font-family:Arial,sans-serif;max-height:90svh;overflow:auto';
  const brand=node('p','','ATELIER HY');brand.style.cssText='font-size:12px;letter-spacing:.18em;margin:0 0 22px;color:#777';
