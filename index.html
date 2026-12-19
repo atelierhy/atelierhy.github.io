@@ -20,12 +20,12 @@
 .rich-text-block:not(:last-child){margin-bottom:var(--rt-gap,12px)}
 @media(max-width:760px){.rich-text-block{font-size:var(--rt-mobile-size,var(--rt-size,inherit))}}
 .caption-mobile{display:none}.media figcaption.caption-no-pc{display:none}
-.caption-fold>summary{display:inline-flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;list-style:none;font:500 13px/1.4 var(--font);letter-spacing:0;color:var(--ink)}
+.media .caption-fold,.media .caption-fold>summary{background:none;border:0;border-radius:0;box-shadow:none;margin:0;padding:0}
+.media .caption-fold>summary{display:flex;align-items:center;width:40px;min-height:40px;cursor:pointer;list-style:none;color:#878787;font:400 15pt/1 'AppleSDGothicNeoB00','Atelier_font-mxr8monlncqylv','Apple SD Gothic Neo',sans-serif;letter-spacing:0;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .caption-fold>summary::-webkit-details-marker{display:none}
-.caption-fold>summary::before{content:'+';font:18px/1 Arial;width:12px;text-align:center}
-.caption-fold[open]>summary::before{content:'−'}
-.caption-fold[open]>summary{margin-bottom:6px}
-.caption-fold>summary:hover{text-decoration:underline;text-underline-offset:3px}
+.caption-fold>summary:not(:focus-visible){outline:none}
+.caption-fold>summary>span{display:inline-block;transform-origin:center}
+.caption-fold[open]>summary>span{transform:rotate(90deg)}
 @media(max-width:760px){.caption-pc{display:none}.caption-mobile{display:block}.media figcaption.caption-no-pc{display:block}.media figcaption.caption-no-mobile{display:none}}
 .mobile-caption-options{border-top:1px solid #dededb;margin-top:14px;padding-top:12px;min-width:0}.mobile-caption-options .rt-editor{margin-bottom:0}.mobile-caption-toggle{display:flex;align-items:flex-start;gap:8px;font-size:13px;font-weight:600;line-height:1.4;cursor:pointer}.mobile-caption-toggle input{margin:3px 0 0;flex-shrink:0}.mobile-caption-content[hidden]{display:none}.mobile-caption-content>.small-btn{margin:6px 0 12px}.mobile-caption-content .rt-card{background:#fff}
 .rt-editor{min-width:0;margin:0 0 15px}.rt-editor-heading{font-size:13px;font-weight:600;color:#242424;margin-bottom:8px}.rt-card{border:1px solid #dededb;padding:10px;margin-bottom:9px;min-width:0;background:#fafaf9}.rt-card textarea{min-height:74px;resize:vertical;white-space:pre-wrap}.rt-card-header{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-bottom:7px}.rt-card-header strong{font-size:11px;margin-right:auto;color:#666}.rt-card-header button{padding:4px 8px;font-size:11px}.rt-details{border-top:1px solid #e5e5e2;padding-top:8px;margin-top:8px}.rt-details summary{cursor:pointer;font-size:12px;color:#333;line-height:1.5;font-weight:600}.rt-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 8px;padding-top:9px}.rt-fields .field{margin:0;min-width:0}.rt-fields .field input,.rt-fields .field select{min-width:0;width:100%;padding:6px;font-size:12px}.rt-fields .rt-wide{grid-column:1/-1} .rt-color-field{margin:6px 0 10px;min-width:0}.rt-color-field .rt-color-label{font-size:12px;color:#555;margin:0 0 5px;display:block;font-weight:600}.rt-color-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:6px;align-items:center}.rt-color-row input{border:1px solid #ccc;box-sizing:border-box;border-radius:0;height:34px;min-width:0;background:#fff}.rt-color-row .rt-color-picker{width:40px;padding:3px;cursor:pointer}.rt-color-row .rt-color{font-family:monospace;width:100%;padding:6px;font-size:12px;color:#333}.rt-color-row .rt-color[aria-invalid=true]{border-color:#bd3333}.rt-color-row .rt-color-reset{white-space:nowrap;height:34px;padding:4px 7px;font-size:11px}.rt-color-row .rt-color-reset:disabled{opacity:.45;cursor:default}.rt-color-mode{font-size:11px;color:#777;line-height:1.35;margin:4px 0 0}.rt-add-buttons{display:flex;flex-wrap:wrap;gap:6px}.rt-add-buttons button{padding:6px 8px;font-size:12px}.rt-hint{font-size:11px;color:#777;line-height:1.45;margin:5px 0 8px}
@@ -342,7 +342,10 @@ function renderMediaCaption(figure,img){
   if(img.foldCaption===true){
     target=node('details','caption-fold');
     target.open=wasOpen;
-    target.append(node('summary','','Caption'));
+    const trigger=node('summary');
+    trigger.setAttribute('aria-label','캡션');
+    const arrow=node('span','','>');arrow.setAttribute('aria-hidden','true');
+    trigger.append(arrow);target.append(trigger);
     caption.append(target);
   }
   if(!separate){
