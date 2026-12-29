@@ -322,7 +322,7 @@ function renderNav(){
     const name=node('span','',String(cfg.title).trim()||categoryDefaults(key).title);toggle.append(name);
     const panel=node('div');panel.id='atelier-menu-category-'+key;panel.style.cssText='padding:8px 0 4px 14px;width:100%;flex-direction:column;gap:1px;align-items:flex-start';
     toggle.setAttribute('aria-controls',panel.id);
-    const update=()=>{const open=state.open.has(key);toggle.setAttribute('aria-expanded',String(open));toggle.style.opacity=open?'0.7':'';panel.hidden=!open;panel.style.display=open?'flex':'none';};
+    const update=()=>{const open=state.open.has(key);toggle.setAttribute('aria-expanded',String(open));toggle.style.opacity=open?'1':'';toggle.style.color=open?'var(--active)':(cfg.color||'var(--project-color)');panel.hidden=!open;panel.style.display=open?'flex':'none';};
     toggle.onclick=()=>{if(state.open.has(key))state.open.delete(key);else state.open.add(key);update();};
     for(const p of projects)appendProject(panel,p);
     update();group.append(toggle,panel);nav.append(group);
