@@ -276,10 +276,52 @@ function optionName(p){const nav=navName(p),title=p.title||'Untitled project';re
 function setDocumentTitle(){document.title=((current()?.title&&selected!=='info')?current().title+' — ':'')+data.name}
 function sectionGap(p){const v=Number(p.sectionGap);return p.sectionGap==null||p.sectionGap===''||!Number.isFinite(v)?36:Math.max(0,Math.min(200,v))}
 function renderNav(){
-  $('identityBrand').textContent=data.name||'PORTFOLIO';$('identityAuthor').textContent=data.author||'';$('navigation').replaceChildren();
+  $('identityBrand').textContent=data.name||'PORTFOLIO';
+  $('identityAuthor').textContent=data.author||'';
+  const nav=$('navigation');
+  nav.replaceChildren();
+  const state=renderNav.menuState||(renderNav.menuState={open:new Set(),last:null});
+  const textile='Textile & Material', visual='Visual & Media';
+  const groups=new Map([[textile,[]],[visual,[]]]), cv=[];
   for(const p of data.projects){
-    if(p.sectionBreak){const title=String(p.sectionTitle||'').trim(),gap=sectionGap(p),section=node(title?'h2':'div','nav-section',title);section.style.paddingTop=gap+'px';if(title){section.style.paddingBottom=gap+'px'}else{section.setAttribute('aria-hidden','true')} $('navigation').append(section)}
-    const b=node('button','project',navName(p));b.type='button';b.title=p.title||'Untitled project';b.setAttribute('aria-label',optionName(p));b.setAttribute('aria-current',String(p.id===selected));b.onclick=()=>show(p.id,true);$('navigation').append(b)}
+    const title=String(p.title||'').trim();
+    if(/^cv$/i.test(title)||/^park ho yoon$/i.test(navName(p))){cv.push(p);continue;}
+    const section=String(p.sectionTitle||'').trim().toLowerCase();
+    const key=section===textile.toLowerCase()?textile:section===visual.toLowerCase()?visual:
+      /^(primavera|borderless seasons|spring|summer|autumn|winter|blooming eden|cmf design)(?:[ ,]|$)/i.test(title)?textile:visual;
+    groups.get(key).push(p);
+    if(p.id===selected&&state.last!==selected)state.open.add(key);
+  }
+  state.last=selected;
+  const projectButton=(p,label)=>{
+    const b=node('button','project',label);b.type='button';b.title=p.title||label;
+    b.setAttribute('aria-label',label);b.setAttribute('aria-current',String(p.id===selected));
+    b.onclick=()=>show(p.id,true);return b;
+  };
+  for(const [index,[key,projects]] of Array.from(groups).entries()){
+    const group=node('div');group.style.cssText='width:100%;margin:0 0 12px';
+    const toggle=node('button','project');toggle.type='button';
+    toggle.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;font-size:'+ (mobileScreen.matches?'var(--m-section,22px)':'min(var(--project-size),24px)')+';letter-spacing:0;text-align:left;padding:6px 0';
+    const name=node('span','',key), indicator=node('span');
+    indicator.style.cssText='font-size:16px;font-weight:400;flex-shrink:0';indicator.setAttribute('aria-hidden','true');
+    toggle.append(name,indicator);
+    const panel=node('div');panel.id='atelier-menu-category-'+index;panel.style.cssText='padding:8px 0 4px 14px;width:100%';
+    toggle.setAttribute('aria-controls',panel.id);
+    const update=()=>{const open=state.open.has(key);toggle.setAttribute('aria-expanded',String(open));indicator.textContent=open?'−':'+';panel.hidden=!open;};
+    toggle.onclick=()=>{if(state.open.has(key))state.open.delete(key);else state.open.add(key);update();};
+    const counts=new Map(), seen=new Map();
+    for(const p of projects){const label=String(p.title||navName(p));counts.set(label,(counts.get(label)||0)+1);}
+    for(const p of projects){
+      const title=String(p.title||navName(p)), custom=String(p.navLabel||'').trim();
+      const n=(seen.get(title)||0)+1;seen.set(title,n);
+      const label=custom.length>1?custom:title+(counts.get(title)>1?' '+n:'');
+      const b=projectButton(p,label);
+      b.style.cssText='font-size:17px;font-weight:400;letter-spacing:0;line-height:1.35;padding:6px 0;width:100%';
+      panel.append(b);
+    }
+    update();group.append(toggle,panel);nav.append(group);
+  }
+  for(const p of cv){const b=projectButton(p,navName(p));b.style.cssText='font-size:18px;margin-top:20px';nav.append(b);}
   $('infoButton').setAttribute('aria-current',String(selected==='info'));
 }
 
